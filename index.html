@@ -877,6 +877,7 @@ function pickVoice(){
 }
 if(synth){ pickVoice(); if(synth.addEventListener) synth.addEventListener("voiceschanged", pickVoice); else synth.onvoiceschanged = pickVoice; }
 function unlockAudio(){
+  try{ if(navigator.audioSession) navigator.audioSession.type = "playback"; }catch(e){}   // iPhone: play even when the silent switch is on
   unlockClips();
   if(synth && !ttsUnlocked){ try{ var u0 = new SpeechSynthesisUtterance(" "); u0.volume = 0; synth.speak(u0); ttsUnlocked = true; }catch(e){} }
   try{
@@ -910,6 +911,7 @@ Array.prototype.forEach.call(document.querySelectorAll(".btn-sound"), function(s
 /* ---------- recorded word audio (Web Audio buffers: reliable on iPad Safari) ---------- */
 var buffers = {}, current = null, currentEl = null, playToken = 0;
 function getCtx(){
+  try{ if(navigator.audioSession && navigator.audioSession.type !== "playback") navigator.audioSession.type = "playback"; }catch(e){}
   if(!ctx){ try{ var AC = window.AudioContext || window.webkitAudioContext; if(AC) ctx = new AC(); }catch(e){} }
   return ctx;
 }
