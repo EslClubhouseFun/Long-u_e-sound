@@ -887,7 +887,7 @@ function unlockAudio(){
   if(synth && !ttsUnlocked){ try{ var u0 = new SpeechSynthesisUtterance(" "); u0.volume = 0; synth.speak(u0); ttsUnlocked = true; }catch(e){} }
   try{
     getCtx(); decodeAll();
-    if(ctx && ctx.state === "suspended") ctx.resume();
+    if(ctx && ctx.state !== "running") ctx.resume();
     if(ctx){ var b = ctx.createBuffer(1,1,22050), s = ctx.createBufferSource(); s.buffer=b; s.connect(ctx.destination); s.start(0); }
   }catch(e){}
 }
@@ -919,6 +919,61 @@ function getCtx(){
   if(!ctx){ try{ var AC = window.AudioContext || window.webkitAudioContext; if(AC) ctx = new AC(); }catch(e){} }
   return ctx;
 }
+/* ---------- Safari audio self-repair (Dec 2026) ----------
+   Safari can leave Web Audio stuck after the sound output changes
+   (AirPlay to the TV, Bluetooth, sleep/wake). On the next tap we
+   rebuild the audio engine so sound comes back without restarting Safari.
+   The recorded clips are kept, so nothing has to reload. */
+(function(){
+  var needsReset = false, hiddenAt = 0, lastFix = 0;
+  function stopAll(){
+    try{ if(typeof stopWord === "function") stopWord(); }catch(e){}
+    try{ if(typeof stopAudio === "function") stopAudio(); }catch(e){}
+  }
+  function rebuild(){
+    needsReset = false;
+    var old = ctx;
+    stopAll();
+    ctx = null;
+    try{ if(old && old.close) old.close(); }catch(e){}
+    var c = getCtx(); if(!c) return;
+    try{ var p = c.resume(); if(p && p.then) p.then(null, function(){}); }catch(e){}
+    try{ var s = c.createBufferSource(); s.buffer = c.createBuffer(1,1,22050); s.connect(c.destination); s.start(0); }catch(e){}
+    watch(c);
+    try{ if(typeof decodeAll === "function") decodeAll(); }catch(e){}
+  }
+  function watch(c){
+    if(!c || c.__watched) return; c.__watched = true;
+    try{ c.addEventListener("statechange", function(){
+      if(ctx === c && (c.state === "interrupted" || c.state === "closed")) needsReset = true;
+    }); }catch(e){}
+  }
+  function fixAudio(){
+    var c = ctx; if(!c) return;           // the game creates it on the first tap
+    watch(c);
+    if(needsReset || c.state === "closed" || c.state === "interrupted"){ rebuild(); return; }
+    if(c.state !== "running"){ try{ var p = c.resume(); if(p && p.then) p.then(null, function(){}); }catch(e){} }
+    // if the audio clock is frozen, the engine is stuck: rebuild on the next tap
+    var now = Date.now(); if(now - lastFix < 1500) return; lastFix = now;
+    var t0 = c.currentTime;
+    setTimeout(function(){
+      if(ctx === c && (c.state !== "running" || c.currentTime === t0)) needsReset = true;
+    }, 600);
+  }
+  ["touchend","click","keydown"].forEach(function(ev){
+    document.addEventListener(ev, fixAudio, true);
+  });
+  document.addEventListener("visibilitychange", function(){
+    if(document.hidden) hiddenAt = Date.now();
+    else if(hiddenAt && Date.now() - hiddenAt > 20000) needsReset = true;   // back after a while (sleep, other app)
+  });
+  window.addEventListener("pageshow", function(e){ if(e.persisted) needsReset = true; });
+  try{
+    if(navigator.mediaDevices && navigator.mediaDevices.addEventListener)
+      navigator.mediaDevices.addEventListener("devicechange", function(){ needsReset = true; });   // speakers / AirPlay changed
+  }catch(e){}
+  window.__audioFix = { reset: function(){ needsReset = true; }, state: function(){ return ctx ? ctx.state : "none"; }, ctx: function(){ return ctx; } };
+})();
 function b64ToBuf(dataUri){
   var b64 = dataUri.slice(dataUri.indexOf(",") + 1), bin = atob(b64), n = bin.length, u = new Uint8Array(n);
   for(var i=0;i<n;i++) u[i] = bin.charCodeAt(i);
@@ -974,7 +1029,7 @@ function say(word, el, done, full){
     return;
   }
   if(muted || !c || !buf || buf === "loading"){ fin(); return; }
-  if(c.state === "suspended"){ try{ c.resume(); }catch(e){} }
+  if(c.state !== "running"){ try{ c.resume(); }catch(e){} }
   var src = c.createBufferSource(), g = c.createGain();
   g.gain.value = 1; src.buffer = buf; src.connect(g); g.connect(c.destination);
   src.onended = function(){ if(token === playToken) fin(); };
