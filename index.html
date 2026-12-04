@@ -186,6 +186,11 @@ button:focus-visible{outline:5px solid var(--pink);outline-offset:6px;border-rad
 .w-btn.go{background:var(--pink);box-shadow:0 9px 0 var(--pink-dark),0 14px 26px rgba(19,35,74,.22);animation:breathe 2.4s ease-in-out infinite}
 .w-btn:active{transform:translateY(6px)}
 .w-end.offline .again{display:none}
+.w-btn.yt{display:none;background:#E5322D;box-shadow:0 9px 0 #A81E1A,0 14px 26px rgba(19,35,74,.22)}
+.w-end.offline.local .yt{display:flex}
+.w-end.local .w-btns{gap:34px}
+.w-end.local .w-btn{height:118px;padding:0 42px 0 34px;font-size:48px;white-space:nowrap}
+.w-end.local .w-btn svg{width:50px;height:50px}
 .w-parts{position:absolute;left:34px;top:300px;width:160px;display:flex;flex-direction:column;gap:30px}
 .w-part{height:86px;border-radius:46px;color:#fff;font-weight:700;font-size:40px;border:6px solid #fff;opacity:.5;transition:transform .15s,opacity .15s}
 .w-part.cur{opacity:1;transform:scale(1.08)}
@@ -636,6 +641,7 @@ button:focus-visible{outline:5px solid var(--pink);outline-offset:6px;border-rad
         <p id="wEndMsg">What do you want to do next?</p>
         <div class="w-btns">
           <button class="w-btn again" id="wAgainBtn"><svg viewBox="0 0 48 48"><path d="M40 24 A16 16 0 1 1 33 10.8" fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round"/><path d="M26 4 L38 9 L31 20Z" fill="#fff" stroke="#fff" stroke-width="3" stroke-linejoin="round"/></svg> Watch again</button>
+          <button class="w-btn yt" id="wYtBtn"><svg viewBox="0 0 40 40"><rect x="2" y="7" width="36" height="26" rx="8" fill="#fff"/><path d="M16 13 L27 20 L16 27Z" fill="#E5322D"/></svg> Watch on YouTube</button>
           <button class="w-btn go" id="wGoBtn"><svg viewBox="0 0 40 40"><path d="M10 5 L35 20 L10 35Z" fill="#fff" stroke="#fff" stroke-width="5" stroke-linejoin="round"/></svg> Play the game</button>
         </div>
       </div>
@@ -1628,17 +1634,22 @@ function stopConfetti(){ parts = []; }
 // For each set: its videos (YouTube id + the second its "What's next?" picture starts). Empty id = not uploaded yet.
 var SET_VIDEOS = [
   [ {id:"Z2UY9fpXig8", end:130.5} ],                                   // Set 1  u_e: cube cute mule mute (What's next? ending starts 2:10.5)
-  [ {id:"", end:0} ]                                                   // Set 2  u_e: tube tune June rule
+  [ {id:"3i5iJDzuRd4", end:125.4} ]                                    // Set 2  u_e: tube tune June rule (What's next? ending starts 2:05.4)
 ];
 function vids(i){ return (SET_VIDEOS[i] || []).filter(function(v){ return v.id; }); }
 var wSet = 0, wPart = 0, ytPlayer = null, ytReady = false, ytFailed = false, wTimer = null;
 function curVid(){ return vids(wSet)[wPart]; }
 
+var wLocal = location.protocol === "file:";
 function wEnd(on, offline){
   var e = $("wEnd");
   e.classList.toggle("on", !!on);
   e.classList.toggle("offline", !!offline);
-  if(offline){
+  e.classList.toggle("local", !!offline && wLocal && !!curVid());
+  if(offline && wLocal && curVid()){
+    $("wEndTitle").innerHTML = 'Let’s <span class="p">watch!</span>';
+    $("wEndMsg").textContent = "Watch the video on YouTube, then come back to play!";
+  } else if(offline){
     $("wEndTitle").innerHTML = 'Let’s <span class="p">play!</span>';
     $("wEndMsg").textContent = "The video needs the internet. You can still play the game.";
   } else {
@@ -1707,6 +1718,7 @@ window.onYouTubeIframeAPIReady = function(){
   }catch(e){ wOffline(); }
 };
 (function(){
+  if(wLocal){ ytFailed = true; return; }
   var tag = document.createElement("script");
   tag.src = "https://www.youtube.com/iframe_api";
   tag.onerror = wOffline;
@@ -1715,6 +1727,11 @@ window.onYouTubeIframeAPIReady = function(){
 })();
 function toGames(){ wPause(); unlockAudio(); sfx.click(); chooseSet(wSet); showMenu(); }
 $("wGoBtn").addEventListener("click", toGames);
+$("wYtBtn").addEventListener("click", function(){
+  unlockAudio(); sfx.click();
+  var v = curVid(); if(!v) return;
+  window.open("https://www.youtube.com/watch?v=" + v.id, "_blank", "noopener");
+});
 $("wSkipBtn").addEventListener("click", toGames);
 $("wBackBtn").addEventListener("click", function(){ wPause(); unlockAudio(); sfx.click(); showSets(); });
 $("wAgainBtn").addEventListener("click", function(){
