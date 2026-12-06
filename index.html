@@ -790,8 +790,7 @@ var HOME_WORDS = ["cube","cute","mule","mute"]; // cover: mix from Sets 1-3
 var setIdx = 0;
 try { var sv = parseInt(localStorage.getItem("longU_ue_set"), 10); if(sv >= 0 && sv < SETS.length) setIdx = sv; } catch(e){}
 var WORDS = SETS[setIdx];
-var synth = null, VOICE = null, ttsUnlocked = false;  // recorded clips only (AirPlay to the TV)
-function hasAudio(w){ return !!AUDIO[w] || !!synth; }
+function hasAudio(w){ return !!AUDIO[w]; }
 var FRAME_ORDER = ["blue","pink","green","purple"]; // same slot colours as the thumbnail
 
 var $ = function(id){return document.getElementById(id);};
@@ -876,18 +875,8 @@ var muted = false;
 try { muted = localStorage.getItem("longU_ue_muted") === "1"; } catch(e){}
 document.body.classList.toggle("muted", muted);
 var ctx = null;
-function pickVoice(){
-  if(!synth) return;
-  var vs = synth.getVoices() || []; if(!vs.length) return;
-  var pref = ["Samantha","Karen","Moira","Tessa","Serena","Daniel","Google US English","Google UK English Female"];
-  for(var p=0;p<pref.length;p++) for(var i=0;i<vs.length;i++) if(vs[i].name.indexOf(pref[p]) === 0 && /^en/i.test(vs[i].lang)){ VOICE = vs[i]; return; }
-  var langs = [/^en[-_]US/i,/^en[-_]GB/i,/^en/i];
-  for(var l=0;l<langs.length;l++) for(var k=0;k<vs.length;k++) if(langs[l].test(vs[k].lang)){ VOICE = vs[k]; return; }
-}
-if(synth){ pickVoice(); if(synth.addEventListener) synth.addEventListener("voiceschanged", pickVoice); else synth.onvoiceschanged = pickVoice; }
 function unlockAudio(){
   unlockClips();
-  if(synth && !ttsUnlocked){ try{ var u0 = new SpeechSynthesisUtterance(" "); u0.volume = 0; synth.speak(u0); ttsUnlocked = true; }catch(e){} }
   try{
     getCtx(); decodeAll();
     if(ctx && ctx.state !== "running") ctx.resume();
@@ -1001,7 +990,6 @@ function unlockClips(){ /* kept for older call sites; Web Audio is unlocked in u
 function stopWord(){
   playToken++;
   if(current){ try{ current.onended = null; current.stop(0); }catch(e){} }
-  if(synth){ try{ synth.cancel(); }catch(e){} }
   if(currentEl) currentEl.classList.remove("playing");
   current = null; currentEl = null;
 }
@@ -1017,20 +1005,6 @@ function say(word, el, done, full){
     if(done){ var d = done; done = null; d(); }
   };
   var c = getCtx(), buf = buffers[full ? word : word + ":short"] || buffers[word];
-  if(!muted && synth && (!c || !buf || buf === "loading")){
-    // no recording yet: the iPad's own voice says it
-    currentEl = el || null; if(el) el.classList.add("playing");
-    try{
-      var u = new SpeechSynthesisUtterance(word);
-      if(VOICE){ u.voice = VOICE; u.lang = VOICE.lang; } else u.lang = "en-US";
-      u.rate = word.indexOf(" ") < 0 ? 0.72 : 0.82; u.pitch = 1.05;
-      u.onend = function(){ if(token === playToken) fin(); };
-      u.onerror = function(){ if(token === playToken) fin(); };
-      setTimeout(function(){ if(token === playToken) synth.speak(u); }, 60);
-      setTimeout(function(){ if(token === playToken) fin(); }, 1500 + word.length*110);
-    }catch(e){ fin(); }
-    return;
-  }
   if(muted || !c || !buf || buf === "loading"){ fin(); return; }
   if(c.state !== "running"){ try{ c.resume(); }catch(e){} }
   var src = c.createBufferSource(), g = c.createGain();
