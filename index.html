@@ -565,6 +565,113 @@ button:focus-visible{outline:5px solid var(--pink);outline-offset:6px;border-rad
 <!-- GoatCounter play counter (works only online; does nothing offline) -->
 <script data-goatcounter="https://eslclubhousefun.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
 <script>function gcEvt(n){try{if(window.goatcounter&&window.goatcounter.count){window.goatcounter.count({path:n,title:n,event:true});}}catch(e){}}</script>
+<!-- ESL Clubhouse online lock: Set 1 free, Sets 2+ and Bonus need the teacher code; only runs on eslclubhousefun.com -->
+<style>
+.mel-ov{position:fixed;inset:0;z-index:99999;display:flex;align-items:center;justify-content:center;padding:4vmin;background:rgba(20,30,60,.55);backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px);font-family:'Fredoka','Nunito',system-ui,sans-serif}
+.mel-ov.mel-site{background:linear-gradient(160deg,#8fd3ff,#c9ecff 60%,#a5e07f)}
+.mel-box{position:relative;width:min(560px,92vw);max-height:92vh;overflow:auto;background:#fff;border:5px solid #1d2b53;border-radius:28px;box-shadow:0 10px 0 #1d2b53;padding:clamp(18px,4vmin,34px);text-align:center;color:#1d2b53}
+.mel-ico{font-size:clamp(40px,9vmin,64px);line-height:1}
+.mel-h{font-weight:700;font-size:clamp(22px,4.6vmin,34px);margin:8px 0 6px}
+.mel-p{font-family:'Nunito',system-ui,sans-serif;font-weight:600;font-size:clamp(15px,2.6vmin,19px);line-height:1.45;margin:0 0 16px;color:#3b4766}
+.mel-row{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+.mel-in{font:700 clamp(18px,3.4vmin,24px) 'Fredoka','Nunito',sans-serif;letter-spacing:.12em;text-transform:uppercase;text-align:center;width:min(240px,60vw);padding:12px 14px;border:4px solid #1d2b53;border-radius:16px;outline:none;color:#1d2b53}
+.mel-in:focus{border-color:#e8457c}
+.mel-btn{font:700 clamp(16px,3vmin,21px) 'Fredoka','Nunito',sans-serif;padding:12px 22px;border-radius:999px;border:4px solid #1d2b53;background:#3cc46b;color:#fff;cursor:pointer;box-shadow:0 4px 0 #1d2b53;text-decoration:none;display:inline-flex;align-items:center;gap:6px}
+.mel-btn:active{transform:translateY(3px);box-shadow:0 1px 0 #1d2b53}
+.mel-btn.alt{background:#ffd93b;color:#1d2b53}
+.mel-btn.ghost{background:#fff;color:#1d2b53}
+.mel-err{min-height:1.4em;margin:10px 0 0;color:#d6336c;font:700 15px 'Nunito',sans-serif}
+.mel-x{position:absolute;top:10px;right:12px;width:44px;height:44px;border-radius:50%;border:3px solid #1d2b53;background:#fff;font:700 22px/1 'Fredoka',sans-serif;color:#1d2b53;cursor:pointer}
+.mel-shake{animation:melShake .4s}
+@keyframes melShake{0%,100%{transform:translateX(0)}25%{transform:translateX(-10px)}75%{transform:translateX(10px)}}
+.mel-locked{position:relative}
+.mel-locked::after{content:"";position:absolute;inset:0;border-radius:inherit;background:rgba(255,255,255,.55);pointer-events:none}
+.mel-badge{position:absolute;z-index:3;top:50%;left:50%;transform:translate(-50%,-50%);display:flex;flex-direction:column;align-items:center;gap:4px;padding:10px 16px;border-radius:18px;background:#1d2b53;color:#fff;font:700 clamp(14px,2.4vmin,18px) 'Fredoka',sans-serif;box-shadow:0 4px 0 rgba(0,0,0,.25);pointer-events:none;white-space:nowrap}
+.mel-badge b{font-size:1.6em;line-height:1}
+.mel-mini{position:absolute;top:-8px;right:-8px;z-index:3;width:30px;height:30px;border-radius:50%;background:#1d2b53;color:#fff;display:grid;place-items:center;font-size:15px;box-shadow:0 2px 0 rgba(0,0,0,.25);pointer-events:none}
+</style>
+<script>
+(function(){
+  var CODE = "MAGICE";
+  var KEY = "eslcf_magice_code";
+  var SHOP = "https://payhip.com/b/8Wg2t";
+  var HOME = "https://eslclubhousefun.com/";
+  var GAME = "Long U";
+  var HOSTS = ["eslclubhousefun.com","www.eslclubhousefun.com","eslclubhousefun.github.io"];
+  function ev(n){ try{ if(window.gcEvt) window.gcEvt(GAME + " - " + n); }catch(e){} }
+  function ok(){ try{ return localStorage.getItem(KEY) === CODE; }catch(e){ return false; } }
+  function el(h){ var d=document.createElement("div"); d.innerHTML=h; return d.firstChild; }
+
+  function prompt(onOk){
+    if(document.querySelector(".mel-ov")) return;
+    ev("Locked - code asked");
+    var ov = el('<div class="mel-ov" role="dialog" aria-modal="true" aria-label="Teacher code">' +
+      '<div class="mel-box"><button class="mel-x" aria-label="Close">✕</button>' +
+      '<div class="mel-ico">🔒</div><div class="mel-h">Teacher code needed</div>' +
+      '<p class="mel-p">Set 1 is free to play. The other sets are part of the <b>Magic e Pack</b>. Enter the teacher code from your pack’s START HERE guide to unlock everything.</p>' +
+      '<div class="mel-row"><input class="mel-in" maxlength="20" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="CODE" aria-label="Teacher code">' +
+      '<button class="mel-btn mel-go">Unlock</button></div>' +
+      '<div class="mel-err" aria-live="polite"></div>' +
+      '<div class="mel-row" style="margin-top:8px"><a class="mel-btn alt" href="' + SHOP + '" target="_blank" rel="noopener">⭐ Get the Magic e Pack</a></div>' +
+      '</div></div>');
+    document.body.appendChild(ov);
+    var inp = ov.querySelector(".mel-in"), err = ov.querySelector(".mel-err"), box = ov.querySelector(".mel-box");
+    function close(){ ov.remove(); }
+    function tryIt(){
+      var v = (inp.value || "").replace(/\s+/g,"").toUpperCase();
+      if(v === CODE){
+        try{ localStorage.setItem(KEY, CODE); }catch(e){}
+        ev("Unlocked"); close(); decorate(); if(onOk) onOk();
+      } else {
+        err.textContent = v ? "That code isn’t right. Please try again." : "Please type your teacher code.";
+        box.classList.remove("mel-shake"); void box.offsetWidth; box.classList.add("mel-shake");
+      }
+    }
+    ov.querySelector(".mel-go").addEventListener("click", tryIt);
+    inp.addEventListener("keydown", function(e){ if(e.key === "Enter") tryIt(); });
+    ov.querySelector(".mel-x").addEventListener("click", close);
+    ov.querySelector('a').addEventListener("click", function(){ ev("Shop link"); });
+    ov.addEventListener("click", function(e){ if(e.target === ov) close(); });
+    setTimeout(function(){ try{ inp.focus(); }catch(e){} }, 50);
+  }
+
+  function decorate(){
+    var unlocked = ok();
+    document.querySelectorAll("[data-set]").forEach(function(c){
+      var i = +c.getAttribute("data-set"), b = c.querySelector(".mel-badge");
+      if(i > 0 && !unlocked){
+        c.classList.add("mel-locked");
+        if(!b){ c.appendChild(el('<span class="mel-badge"><b>🔒</b>Teacher code</span>')); }
+      } else { c.classList.remove("mel-locked"); if(b) b.remove(); }
+    });
+    var bb = document.getElementById("bonusBtn");
+    if(bb){
+      var m = bb.querySelector(".mel-mini");
+      if(!unlocked){ if(getComputedStyle(bb).position === "static") bb.style.position = "relative"; if(!m) bb.appendChild(el('<span class="mel-mini" aria-hidden="true">🔒</span>')); }
+      else if(m) m.remove();
+    }
+  }
+
+  function siteBlock(){
+    ev("Opened outside site");
+    var ov = el('<div class="mel-ov mel-site" role="dialog" aria-modal="true" aria-label="Play online">' +
+      '<div class="mel-box"><div class="mel-ico">🚂</div><div class="mel-h">This game plays online</div>' +
+      '<p class="mel-p">Play it free at <b>eslclubhousefun.com</b>. For an offline copy to use anywhere, plus worksheets and flashcards, get the Magic e Pack.</p>' +
+      '<div class="mel-row"><a class="mel-btn" href="' + HOME + '">▶ Play online</a>' +
+      '<a class="mel-btn alt" href="' + SHOP + '">⭐ Get the Magic e Pack</a></div></div></div>');
+    document.body.appendChild(ov);
+  }
+
+  window.MEL = { ok: ok, prompt: prompt, decorate: decorate };
+
+  document.addEventListener("DOMContentLoaded", function(){
+    if(HOSTS.indexOf(location.hostname.toLowerCase()) < 0){ siteBlock(); return; }
+    decorate();
+    try{ new MutationObserver(function(){ decorate(); }).observe(document.body, {childList:true, subtree:true}); }catch(e){}
+  });
+})();
+</script>
+
 </head>
 <body>
 <div class="scene" aria-hidden="true">
@@ -789,6 +896,7 @@ var EXTRA = [[], [], []];         // picture-only extras (none needed: every set
 var HOME_WORDS = ["cube","cute","mule","mute"]; // cover: mix from Sets 1-3
 var setIdx = 0;
 try { var sv = parseInt(localStorage.getItem("longU_ue_set"), 10); if(sv >= 0 && sv < SETS.length) setIdx = sv; } catch(e){}
+if(setIdx > 0 && window.MEL && !MEL.ok()) setIdx = 0;
 var WORDS = SETS[setIdx];
 function hasAudio(w){ return !!AUDIO[w]; }
 var FRAME_ORDER = ["blue","pink","green","purple"]; // same slot colours as the thumbnail
@@ -1723,6 +1831,7 @@ function renderWatch(){
   if(ytReady && curVid()){ try{ ytPlayer.cueVideoById(curVid().id); }catch(e){} }
 }
 function openSet(i){
+  if(i > 0 && window.MEL && !MEL.ok()){ MEL.prompt(function(){ openSet(i); }); return; }
   chooseSet(i);
   if(!vids(i).length){ showMenu(); return; }
   clearTimers(); stopConfetti();
@@ -1798,6 +1907,7 @@ var BX_PREV = [
                      '<span class="pv-line">p<span style="color:#E8457A">ine</span></span>'; }
 ];
 function showBonus(){
+  if(window.MEL && !MEL.ok()){ MEL.prompt(function(){ showBonus(); }); return; }
   var h = "";
   BX.forEach(function(g, i){
     h += '<button class="bx-card in' + (bxDone(g.id) ? ' done' : '') + '" data-b="' + i + '" style="animation-delay:' + (i*0.08) + 's" aria-label="Bonus game ' + (i+1) + ': ' + g.title + '">' +
